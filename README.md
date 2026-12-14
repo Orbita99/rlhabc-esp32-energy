@@ -14,6 +14,8 @@ This repository contains a Python implementation of the 3×3 RLHABC cipher and m
 | `src/rlhabc_power/` | Separate encryption and decryption firmware, ciphertext generator, and measurement instructions. |
 | `src/rlhabc_power/data/` | Nine fixed ciphertext inputs and their SHA-256 manifest for decryption. |
 | `platformio.ini` | The 18 ESP32 environments listed below. |
+| `data/power_recordings/` | Raw supply-power recordings of all 18 configurations and their per-recording summary (see [Measurement data](#measurement-data)). |
+| `LICENSE` | MIT License. |
 
 ## Cipher and diffusion
 
@@ -93,3 +95,31 @@ pio run -e rlhabc_power_v2_m_dm_r3_dec
 ```
 
 See [the firmware measurement guide](src/rlhabc_power/README.md) for the trigger, power-measurement setup, and recorded board timings. Those timings are single-run checks; electrical energy requires current and supply-voltage measurements from an external instrument.
+
+## Measurement data
+
+`data/power_recordings/` holds the power recordings behind the time and energy results of the accompanying paper, "Low-Energy Diffusion for an Additively Homomorphic Block Cipher in Encrypted IoT Data Aggregation". There is one recording per configuration: three diffusion variants (`v1` classic baseline, `v2` Lite, `v3` PSumK) × encryption and decryption × 2, 3 and 4 rounds.
+
+Setup: an ESP32-S3-N16R8V development board running the firmware of this repository, supplied from the fixed +5 V output of an NI ELVIS II+ and recorded with LabVIEW. No USB cable was attached during a recording. Two identical boards with the same firmware were measured one at a time; each recording comes from a single board. Each recording contains about 5 s of idle time, one operation over 4,664 blocks, and idle time after it.
+
+| Path | Contents |
+| --- | --- |
+| `r_2/`, `r_3/`, `r_4/` | One semicolon-separated CSV per configuration for 2, 3 and 4 rounds, named `<date>_<time>_<variant>_<enc|dec>_power.csv`. |
+| `recording_summary.csv` | One row per recording: operation window, idle power, window and algorithm energy, energy per block and throughput. |
+
+Columns of the raw recordings:
+
+| Column | Unit | Meaning |
+| --- | --- | --- |
+| `time` | s | Time from the start of the recording (logged about every 0.29 s). |
+| `current` | A | Supply current. |
+| `voltage` | V | Supply voltage (mean of the voltage samples taken at 600 Hz). |
+| `power` | W | Supply power, `current × voltage`. |
+| `delta_power` | W | Power minus the idle power of the recording. |
+| `cum_energy` | J | Cumulative supply energy from the start of the recording. |
+
+Energy per block is computed as `E_op = (E_window − P_bg · t_op) / 4664`, where `E_window` is the supply energy in the operation window, `P_bg` the idle power and `t_op` the operation time. The operation time reported in the paper is `detected_operation_end_s − operation_start_s` from `recording_summary.csv`. The energy columns of that file use the end of the last logging interval (`operation_end_s`), so they can differ from the values in the paper by up to about 1%.
+
+## License
+
+The code and the data are released under the [MIT License](LICENSE).
